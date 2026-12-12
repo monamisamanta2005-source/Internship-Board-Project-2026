@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Internship Board</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- Navbar -->
+    <header>
+        <nav class="navbar">
+            <h2>Internship<span>Board</span></h2>
+
+            <ul>
+                <li><a href="#home">Home</a></li>
+                <li><a href="#internships">Internships</a></li>
+                <li><a href="#about">About</a></li>
+            </ul>
+
+            <a href="#internships" class="nav-btn">Find Internship</a>
+        </nav>
+    </header>
+
+    <!-- Home Section -->
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <h1>Find Your Dream Internship</h1>
+            <p>
+                Explore exciting internship opportunities
+                and start building your career today.
+            </p>
+
+            <div class="search-box">
+                <input type="text" id="searchInput"
+                placeholder="Search internship...">
+                <button onclick="searchInternships()">Search</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Internship Section -->
+    <section class="internships" id="internships">
+        <h2>Latest Internships</h2>
+        <div class="add-internship">
+    <h3>Add New Internship</h3>
+
+    <input type="text" id="title" placeholder="Internship Title">
+    <input type="text" id="company" placeholder="Company Name">
+    <input type="text" id="location" placeholder="Location">
+    <input type="text" id="stipend" placeholder="Stipend">
+    <textarea id="description" placeholder="Description"></textarea>
+
+    <button onclick="addInternship()">Add Internship</button>
+</div>
+        <p class="subtitle">Explore opportunities and apply today.</p>
+
+        <div class="internship-container" id="internshipList">
+
+            <div class="card">
+                <h3>Web Development Intern</h3>
+                <p>Company: Tech Solutions</p>
+                <p>Location: Remote</p>
+                <p>Stipend: ₹8,000/month</p>
+                <p>Duration: 3 Months</p>
+                <button onclick="applyInternship('Web Development Intern')">
+                    Apply Now
+                </button>
+            </div>
+
+            
+
+        <p id="noResults" class="no-results"></p>
+    </section>
+
+    <!-- About Section -->
+    <section class="about" id="about">
+        <h2>About Internship Board</h2>
+        <p>
+            Internship Board helps students discover
+            internship opportunities, develop skills
+            and build their professional careers.
+        </p>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <p>© 2026 Internship Board | All Rights Reserved</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
