@@ -10,143 +10,134 @@ require("dotenv").config();
 const Internship = require("./Internship");
 const Application = require("./Application");
 
-const app = express();
+const { requestId } = require("./src/request-id");
+const { createLogger, requestLogger } = require("./src/logger");
+const { healthRouter } = require("./src/health");
 
-// Security middleware
-app.use(helmet());
-app.use(cors());
-app.use(express.json({ limit: "10kb" }));
+const logger = createLogger({
+  level: process.env.LOG_LEVEL || "info"
+});
 
-// Rate limiting
-const limiter = rateLimit({
+function createApp(db, options = {}) {
+  const appLogger = options.logger || logger;
+  const app = express();
+
+  app.disable("x-powered-by");
+
+  // Middleware
+  app.use(requestId());
+  app.use(helmet());
+  app.use(cors());
+  app.use(express.json({ limit: "10kb" }));
+
+  // Health checks
+  app.use("/api", healthRouter(db));
+
+  // Request logging
+  app.use(requestLogger(appLogger));
+
+  // Rate limiting
+  const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 100,
-    message: {
-        message: "Too many requests. Please try again later."
-    }
-});
+    standardHeaders: true,
+    legacyHeaders: false
+  });
 
-app.use("/api", limiter);
+  app.use("/api", limiter);
 
-// Get all internships
-app.get("/api/internships", async (req, res) => {
+  // Home route
+  app.get("/", (req, res) => {
+    res.send("Internship Board API is running");
+  });
+
+  // Get all internships
+  app.get("/api/internships", async (req, res) => {
     try {
-        const internships = await Internship.find();
-        res.json(internships);
+      const internships = await Internship.find();
+      res.json(internships);
     } catch (error) {
-        res.status(500).json({
-            message: "Failed to load internships"
-        });
+      appLogger.error("Failed to fetch internships");
+      res.status(500).json({
+        success: false,
+        error: "Failed to fetch internships"
+      });
     }
-});
+  });
 
-// Add new internship
-app.post("/api/internships", async (req, res) => {
+  // Add new internship
+  app.post("/api/internships", async (req, res) => {
     try {
-        const { title, company, location, description } = req.body;
+      const { title, company, location, stipend, description } = req.body;
 
-        if (
-            typeof title !== "string" ||
-            typeof company !== "string" ||
-            !title.trim() ||
-            !company.trim()
-        ) {
-            return res.status(400).json({
-                message: "Valid title and company are required"
-            });
-        }
-
-        const internship = new Internship({
-            title: title.trim(),
-            company: company.trim(),
-            location,
-            description
+      if (!title || !company) {
+        return res.status(400).json({
+          success: false,
+          error: "Title and company are required"
         });
+      }
 
-        const savedInternship = await internship.save();
+      const internship = new Internship({
+        title,
+        company,
+        location,
+        stipend,
+        description
+      });
 
-        res.status(201).json(savedInternship);
+      await internship.save();
 
+      res.status(201).json({
+        success: true,
+        data: internship
+      });
     } catch (error) {
-        res.status(400).json({
-            message: "Unable to add internship"
-        });
+      appLogger.error("Failed to create internship");
+      res.status(500).json({
+        success: false,
+        error: "Failed to create internship"
+      });
     }
-});
+  });
 
-// Submit Internship Application
-app.post("/api/applications", async (req, res) => {
+  // Submit application
+  app.post("/api/applications", async (req, res) => {
     try {
-        const { internshipTitle, studentName, email, phone } = req.body;
+      const application = new Application(req.body);
+      await application.save();
 
-        // Server-side validation
-        if (
-            typeof internshipTitle !== "string" ||
-            typeof studentName !== "string" ||
-            typeof email !== "string" ||
-            typeof phone !== "string" ||
-            !internshipTitle.trim() ||
-            !studentName.trim() ||
-            !email.trim() ||
-            !phone.trim()
-        ) {
-            return res.status(400).json({
-                message: "All fields are required."
-            });
-        }
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            return res.status(400).json({
-                message: "Please enter a valid email."
-            });
-        }
-
-        if (!/^[0-9]{10}$/.test(phone)) {
-            return res.status(400).json({
-                message: "Phone number must be 10 digits."
-            });
-        }
-
-        const application = new Application({
-            internshipTitle: internshipTitle.trim(),
-            studentName: studentName.trim(),
-            email: email.trim().toLowerCase(),
-            phone: phone.trim()
-        });
-
-        await application.save();
-
-        res.status(201).json({
-            message: "Application submitted successfully!"
-        });
-
+      res.status(201).json({
+        success: true,
+        data: application
+      });
     } catch (error) {
-        res.status(500).json({
-            message: "Failed to submit application."
-        });
+      appLogger.error("Failed to submit application");
+      res.status(500).json({
+        success: false,
+        error: "Failed to submit application"
+      });
     }
-});
+  });
 
+  return app;
+}
 
-// MongoDB connection
-mongoose.connect(process.env.MONGO_URI)
-    .then(() => {
-        console.log("MongoDB Connected!");
-        console.log("Database:", mongoose.connection.name);
-    })
-    .catch((error) => {
-        console.log("MongoDB Error:", error.message);
-    });
+const app = createApp(mongoose.connection);
 
-// Home route
-app.get("/", (req, res) => {
-    res.send("Welcome to Internship Board Backend!");
-});
-
-// Start server
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  mongoose.connect(process.env.MONGO_URI)
+    .then(() => {
+      logger.info("MongoDB connected");
+    })
+    .catch(() => {
+      logger.error("MongoDB connection failed");
+    });
 
+  app.listen(PORT, () => {
+    logger.info("Server started", { port: PORT });
+  });
+}
+
+module.exports = { createApp };
