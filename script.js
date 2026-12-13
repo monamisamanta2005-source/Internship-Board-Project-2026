@@ -1,11 +1,24 @@
 
 // Load internships from backend
 async function loadInternships() {
+    const internshipList = document.getElementById("internshipList");
+    const loadingMessage = document.getElementById("loadingMessage");
+    const errorMessage = document.getElementById("errorMessage");
+    const retryButton = document.getElementById("retryButton");
+
+    loadingMessage.textContent = "Loading internships...";
+    loadingMessage.style.display = "block";
+    errorMessage.textContent = "";
+    retryButton.style.display = "none";
+
     try {
         const response = await fetch("http://localhost:5000/api/internships");
-        const internships = await response.json();
 
-        const internshipList = document.getElementById("internshipList");
+        if (!response.ok) {
+            throw new Error("Failed to load internships.");
+        }
+
+        const internships = await response.json();
         internshipList.innerHTML = "";
 
         internships.forEach(function(internship) {
@@ -38,9 +51,15 @@ async function loadInternships() {
         });
 
     } catch (error) {
-        console.log("Error loading internships:", error);
+        errorMessage.textContent =
+            "Unable to load internships. Please try again.";
+        retryButton.style.display = "inline-block";
+
+    } finally {
+        loadingMessage.style.display = "none";
     }
 }
+
 
 // Search Internship
 function searchInternships() {
@@ -65,18 +84,8 @@ function searchInternships() {
 
 // Apply Internship
 function applyInternship(internshipName) {
-    let studentName = prompt("Enter your name:");
-
-    if (studentName === null) return;
-
-    if (studentName.trim() === "") {
-        alert("Please enter your name.");
-        return;
-    }
-
-    alert("Thank you " + studentName +
-        "! Your application for " +
-        internshipName + " has been received.");
+   
+    openApplicationForm(internshipName);
 }
 
 // Add New Internship
@@ -127,5 +136,73 @@ async function addInternship() {
 
 // Load website data
 loadInternships();
+
+// Store selected internship
+let selectedInternship = "";
+
+// Open Application Form
+function openApplicationForm(internshipName) {
+    selectedInternship = internshipName;
+
+    document.getElementById("applicationForm").style.display = "block";
+
+    document.getElementById("applicationMessage").textContent = "";
+}
+
+// Close Application Form
+function closeApplicationForm() {
+    document.getElementById("applicationForm").style.display = "none";
+}
+
+// Submit Application
+async function submitApplication(event) {
+    event.preventDefault();
+
+    const studentName = document.getElementById("studentName").value.trim();
+    const email = document.getElementById("studentEmail").value.trim();
+    const phone = document.getElementById("studentPhone").value.trim();
+
+    const message = document.getElementById("applicationMessage");
+
+    if (!studentName || !email || !phone) {
+        message.textContent = "Please fill all fields.";
+        return;
+    }
+
+    const application = {
+        internshipTitle: selectedInternship,
+        studentName: studentName,
+        email: email,
+        phone: phone
+    };
+
+    try {
+        message.textContent = "Submitting application...";
+
+        const response = await fetch(
+            "http://localhost:5000/api/applications",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(application)
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.message || "Application failed.");
+        }
+
+        message.textContent = "Application submitted successfully!";
+event.target.reset();
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
 
 

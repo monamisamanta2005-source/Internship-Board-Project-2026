@@ -56,24 +56,57 @@
     <button onclick="addInternship()">Add Internship</button>
 </div>
         <p class="subtitle">Explore opportunities and apply today.</p>
+        <p id="loadingMessage">Loading internships...</p>
+
+<p id="errorMessage" style="color: red;"></p>
+
+<button id="retryButton" onclick="loadInternships()" style="display: none;">
+    Retry
+</button>
 
         <div class="internship-container" id="internshipList">
+                    <p id="noResults" class="no-results"></p>
+    </div>
 
-            <div class="card">
-                <h3>Web Development Intern</h3>
-                <p>Company: Tech Solutions</p>
-                <p>Location: Remote</p>
-                <p>Stipend: ₹8,000/month</p>
-                <p>Duration: 3 Months</p>
-                <button onclick="applyInternship('Web Development Intern')">
-                    Apply Now
-                </button>
-            </div>
 
-            
 
-        <p id="noResults" class="no-results"></p>
-    </section>
+<!-- Application Form -->
+<div id="applicationForm" style="display: none;">
+    <h3>Apply for Internship</h3>
+
+    <form onsubmit="submitApplication(event)">
+        <input
+            type="text"
+            id="studentName"
+            placeholder="Enter Your Name"
+            maxlength="100"
+            required
+        >
+
+        <input
+            type="email"
+            id="studentEmail"
+            placeholder="Enter Your Email"
+            required
+        >
+
+        <input
+            type="tel"
+            id="studentPhone"
+            placeholder="10 Digit Phone Number"
+            pattern="[0-9]{10}"
+            maxlength="10"
+            required
+        >
+
+        <button type="submit">Submit Application</button>
+        <button type="button" onclick="closeApplicationForm()">
+            Cancel
+        </button>
+    </form>
+
+    <p id="applicationMessage"></p>
+</div>
 
     <!-- About Section -->
     <section class="about" id="about">
